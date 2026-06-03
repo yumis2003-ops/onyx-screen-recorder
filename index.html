@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ONYX | SCREEN RECORDER & ANNOTATOR</title>
+  <meta name="description" content="ONYX SCREEN RECORDER - ブラウザ上で動作するプレミアムな画面録画・アノテーションツール。リアルタイムでペン注釈を入れながら、マイク音声とシステム音声をミックスして録音し、高品質なWebM形式で保存・ダウンロードできます。">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo"></div>
+      <h1 class="brand-name" id="app-title">ONYX <span>RECORDER</span></h1>
+    </div>
+    
+    <div class="status-indicator">
+      <div class="status-dot" id="recording-status-dot"></div>
+      <span class="uppercase-label" id="recording-status-text">DISCONNECTED</span>
+    </div>
+
+    <button class="menu-trigger" id="menu-btn" aria-label="Menu">
+      <span class="uppercase-label">MENU</span>
+      <div class="hamburger">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </button>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main>
+    <section class="workspace-section">
+      
+      <!-- Canvas Wrapper / Aspect Ratio 16:9 -->
+      <div class="canvas-wrapper" id="canvas-wrapper">
+        <!-- Hidden source video -->
+        <video id="shared-screen-video" class="shared-screen-video" autoplay playsinline muted></video>
+        
+        <!-- Render canvas (displays captured video + drawn annotations) -->
+        <canvas id="display-canvas" class="display-canvas"></canvas>
+        
+        <!-- Interactive annotation canvas (captures pen drawings) -->
+        <canvas id="annotation-canvas" class="annotation-canvas"></canvas>
+        
+        <!-- Welcome Overlay before share screen starts -->
+        <div class="welcome-overlay" id="welcome-overlay">
+          <h2 class="welcome-title">ONYX <span>SCREEN RECORDER</span></h2>
+          <p class="welcome-subtitle">
+            ブラウザの画面共有APIを使用した、高画質画面キャプチャ＆リアルタイムアノテーションツール。
+            画面を録音・録画しながら、ペンで注釈を入れ、最後にWebM形式でダウンロードできます。
+          </p>
+          <button class="btn btn-large btn-primary" id="init-capture-btn">
+            画面キャプチャを開始
+          </button>
+        </div>
+      </div>
+
+      <!-- CONTROLS CONTAINER -->
+      <div class="controls-container">
+        
+        <!-- Recording Controls -->
+        <div class="recording-controls-group">
+          <button class="btn btn-medium btn-primary" id="start-rec-btn" disabled>
+            録画開始
+          </button>
+          
+          <button class="btn btn-medium btn-ghost" id="pause-rec-btn" disabled>
+            一時停止
+          </button>
+          
+          <button class="btn btn-medium btn-danger" id="stop-rec-btn" disabled>
+            録画停止
+          </button>
+          
+          <div class="timer-container" id="timer-container">
+            <div class="timer-dot" id="timer-dot"></div>
+            <span id="timer-display">00:00:00</span>
+          </div>
+        </div>
+
+        <!-- Annotation Tools -->
+        <div class="annotation-controls-group">
+          
+          <!-- Mic Toggle (using switch style) -->
+          <div class="switch-container">
+            <span class="switch-label">マイク録音</span>
+            <label class="switch">
+              <input type="checkbox" id="mic-toggle" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <!-- Divider -->
+          <div class="tool-section">
+            <span class="tool-section-label">PEN COLOR</span>
+            <div class="color-picker-group">
+              <button class="color-btn color-gold active" data-color="#FFC000" title="Gold"></button>
+              <button class="color-btn color-white" data-color="#FFFFFF" title="White"></button>
+              <button class="color-btn color-cyan" data-color="#29ABE2" title="Cyan"></button>
+              <button class="color-btn color-red" data-color="#FF4136" title="Red"></button>
+            </div>
+          </div>
+
+          <!-- Brush Size Slider -->
+          <div class="tool-section">
+            <span class="tool-section-label">SIZE</span>
+            <div class="range-slider">
+              <input type="range" id="brush-size" min="2" max="20" value="5" step="1">
+              <span class="brush-size-display" id="brush-size-val">5px</span>
+            </div>
+          </div>
+
+          <!-- Eraser Mode (Hexagon shape) -->
+          <div class="tool-section">
+            <button class="hex-btn" id="eraser-btn" title="消しゴムモード">
+              <div class="hex-btn-bg"></div>
+              <span class="hex-btn-icon">
+                <!-- Simple Eraser SVG/CSS representation -->
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m20 20-5-5-3.5 3.5a1 1 0 0 1-1.4 0l-7.3-7.3a1 1 0 0 1 0-1.4L10 2.7a1 1 0 0 1 1.4 0l8.6 8.6a1 1 0 0 1 0 1.4L16.5 16"></path>
+                  <path d="m14 6 5.5 5.5"></path>
+                </svg>
+              </span>
+            </button>
+          </div>
+
+          <!-- Clear Button -->
+          <button class="btn btn-small btn-ghost" id="clear-btn">
+            全消去
+          </button>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- INFORMATION SECTION -->
+    <section class="info-section">
+      <div class="info-column">
+        <h3>01 / REAL-TIME ANNOTATION</h3>
+        <p>
+          画面共有を開始すると、アノテーションキャンバスがアクティブになります。マウスクリックまたはタッチ操作で共有画面の上に直接ペンで注釈を書き込むことができます。ペンの色はONYXデザインテーマに合わせたゴールド、ホワイト、シアン、レッドから選択でき、サイズも自在に調整可能です。
+        </p>
+      </div>
+      <div class="info-column">
+        <h3>02 / MIXED AUDIO RECORDING</h3>
+        <p>
+          画面のシステム音声（共有タブの音声など）に加え、PCに接続されたマイクからの音声を同時に取り込み、リアルタイムでミックスして録画ファイルに保存します。解説動画の作成やライブプレゼンテーションのアーカイブに最適です。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- EXPORT PLAYBACK / DOWNLOAD OVERLAY -->
+  <div class="export-panel" id="export-panel">
+    <div class="export-content">
+      <div class="export-header">
+        <h2 class="export-title uppercase-label">RECORDING COMPLETED</h2>
+        <button class="close-btn" id="close-export-btn">&times;</button>
+      </div>
+      
+      <div class="preview-video-container">
+        <video id="playback-video" controls></video>
+      </div>
+      
+      <div class="export-actions">
+        <button class="btn btn-medium btn-ghost" id="discard-btn">
+          破棄して戻る
+        </button>
+        <button class="btn btn-medium btn-primary" id="download-btn">
+          WEBM形式でダウンロード
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
